@@ -9,6 +9,8 @@ description: >
 
 # slip (OpenClaw side)
 
+Secondary harness. This skill mirrors the Hermes skill: the slice names no model, and the called harness keeps its own approvals. Hermes is the first priority.
+
 Not installed. Do not copy this directory into an OpenClaw skill path until item 6 and item 7 in `docs/OPEN.md` are answered.
 
 Names in angle brackets are placeholders. They are defined in the repo README.
@@ -19,7 +21,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 2. If it does not, start `grok agent stdio` in the `grokbot-slip` checkout with no `--always-approve`, no model override, and no API key.
 3. Send one slice: goal, done check, paths it may touch.
 4. Show any tool approval to the user.
-5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise `hermes acp` with no provider and no API key. Include the model from the rule below. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn. Do not include a model; see the rule below.
+5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise plain local `hermes acp` with no SSH, no provider, and no API key. Do not include a model. The Hermes side answers with whatever `<hermes-profile>` serves. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn. Do not start a Hermes agent on any other host unless a later decision opens item 12 in `docs/OPEN.md`.
 
 ## Hop marker
 
@@ -27,7 +29,7 @@ One hop per user turn. The launcher stamps `Slip-Hop: <n>/<max> from <caller>` o
 
 ## Model, when the harness is Hermes
 
-Name no model. The Hermes agent may be in the cloud or in a home lab, and it may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever `<hermes-profile>` serves.
+Name no model. `<hermes-profile>` is local on `<host>` for the proof of concept. It may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever that profile serves.
 
 Do not hardcode a model or a provider in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
 

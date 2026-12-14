@@ -2,7 +2,7 @@
 
 Read [README.md](README.md), then [docs/STACK.md](docs/STACK.md).
 
-This repo is the layout, the skill contracts, and the launcher. Do not install the skills. Do not add application code unless a task says so.
+This repo is the layout, the skill contracts, and one experimental launcher. Do not install the skills. `launcher/slip_launch.py` is already here. Do not add more application code unless a task says so. Leave that launcher experimental until the blocking spikes for items 2 and 3 in [docs/OPEN.md](docs/OPEN.md) are done and it has had a security review.
 
 Match the existing style: plain words, short sections, one job per part. A later change belongs in the part that already owns that job.
 
@@ -13,7 +13,7 @@ Match the existing style: plain words, short sections, one job per part. A later
 - Do not put secrets in git. That includes tokens, `.env` values, OAuth files, and auth files. Do not print them. `.gitignore` already names the common filenames.
 - Do not copy a key out of one harness to call another.
 - Do not send slip traffic through Discord.
-- Do not touch `<other-host>`. `<hermes-host>` is the one remote machine the slip may start a harness on. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
+- The slip never starts or touches a Hermes agent on any other host unless a later decision opens item 12 in [docs/OPEN.md](docs/OPEN.md). Do not touch `<other-host>`. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
 
 ## Public text
 

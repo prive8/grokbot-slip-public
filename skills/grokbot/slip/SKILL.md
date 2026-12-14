@@ -22,7 +22,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 2. Refuse the hop when a blocking row is still open, or when this turn already hopped once. Say which row, or that the hop was already used.
 3. Write the slice in the handoff shape below. Include only the files the slice may touch.
 4. Start one harness on `<host>` through approved per-command shell access. One command. Do step 5 or step 6.
-5. When the harness is Hermes, start `hermes acp` on stdio against `<hermes-profile>`. Do not set a provider or API key. The profile already has its own model. Put no model in the handoff; see the rule below. When the Hermes agent is not on `<host>`, reach it the way item 12 in `docs/OPEN.md` decides.
+5. When the harness is Hermes, start plain local `hermes acp` on `<host>` against `<hermes-profile>`. No SSH. Do not set a provider or API key. The profile already has its own model. Put no model in the handoff. Do not start or touch a Hermes agent on any other host unless a later decision opens item 12 in `docs/OPEN.md`.
 6. When the harness is Grok Build, start `grok agent stdio` in the `grokbot-slip` checkout. Do not pass `--always-approve`, a model override, or an API key.
 7. Send the slice. Wait for the harness to finish or to ask for approval.
 8. If the harness asks to edit or run a command, show that ask to the user. Do not approve it yourself.
@@ -30,7 +30,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 
 ## Model, when the harness is Hermes
 
-Name no model. The Hermes agent may be in the cloud or in a home lab, and it may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever `<hermes-profile>` serves.
+Name no model. `<hermes-profile>` is local on `<host>` for the proof of concept. It may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever that profile serves.
 
 Do not hardcode a model or a provider in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
 
