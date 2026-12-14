@@ -65,4 +65,4 @@ This repository is the layout, the contracts, and one launcher. The skills under
 
 ## License
 
-No license is set.
+MIT. See [LICENSE](LICENSE).
