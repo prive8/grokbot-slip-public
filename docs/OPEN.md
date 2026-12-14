@@ -10,11 +10,41 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 ## Blocking
 
-2. **Hermes ACP on `<host>`.** Confirm `hermes acp` starts, opens a session, and answers one prompt with the profile's own provider. Record the exact command, the working directory, and whether the session can see the Hermes tools. Keep that note out of git if it contains a home path or account data. This is the spike, not a design guess.
+2. **Hermes ACP on `<host>`.** Confirm `hermes acp` starts, opens a session, and answers one prompt with the profile's own provider. Record the exact command, the working directory, and whether the session can see the Hermes tools. Also record how long a permission request can stay open before the session or the turn is killed, because the async pick in item 4 depends on it. Keep that note out of git if it contains a home path or account data. This is the spike, not a design guess.
 
 3. **Grok Build ACP on `<host>`.** Confirm `grok agent stdio` starts a session and answers one prompt. Record the exact flags. Do not add `--always-approve` in that spike.
 
-4. **Who may approve tool use.** Each harness asks before it edits or runs commands. The slip has to surface that ask to the user, or refuse the tool. Pick one for the first coding slice. Always-approve is not the pick.
+4. **Who may approve tool use.** Picked 2026-12-13: the user, asynchronously, for every request. The calling skill never answers a permission request itself. This row stays blocking until the window below is written down and Tailscale is installed.
+
+   The harness sends `session/request_permission` to the calling skill. The calling skill shows that ask to the user and waits. It passes on the harness's own options as they came, and returns the `option_id` the user chose. Never render or pick by `kind`: Hermes offers "Allow for session" with kind `allow_always`, because ACP has no session-scoped kind. The option set changes per request, so a protected write may offer only Allow once and Deny.
+
+   Delivery, picked 2026-12-13: the tailnet. The decision listener runs inside the calling skill and is published with Tailscale Serve, so it is reachable only inside the tailnet, over HTTPS, at a MagicDNS name. The command text stays inside the tailnet and never reaches a third-party service.
+
+   The approver is identified by Tailscale, not by a secret in the request. Serve adds `Tailscale-User-Login` to the request it proxies, and removes that header when a client sends it, so it cannot be spoofed. There is no shared secret and no default secret to leak. A value with non-ASCII characters may arrive RFC2047 Q-encoded, so decode before matching.
+
+   Rules:
+
+   - Only the user may approve, matched on one exact `Tailscale-User-Login`. Not "anyone on the tailnet".
+   - A request with no identity header: deny. That covers Funnel traffic, which carries no identity headers, and tagged devices, which do not get them.
+   - Do not use Funnel for this. Do not tag the approver's devices.
+   - Do not share the node. A visitor who accepts a share does get identity headers, and the exact-login rule is what stops them.
+   - A grant or ACL may also limit which devices reach the decision port. That is a second layer, not the first.
+   - The ask cannot be delivered: deny at once.
+   - No answer inside the window: let the harness time out, so the user sees a timeout and not a denial.
+   - Always-approve is not a pick. Refusing every elevated tool is not a pick either, because edits and commands are the work.
+   - Elevated or not is the harness's call. The slip does not classify commands.
+
+   What the user sees is every ask the harness makes, not every dangerous command. A harness can decide not to ask at all: `<hermes-profile>` may carry a `command_allowlist` in its config, and a user may have saved an "always" approval earlier. A command whose rule is pre-approved that way never produces a request, so the launcher never sees it. Before the first slice, read `command_allowlist` and any saved always-approvals on `<hermes-profile>`, and write down which rules are pre-approved. Measured on one Hermes install: a recursive delete ran with no request at all, because `recursive delete` was in that profile's allowlist.
+
+   This is a deliberate exception to "no path off `<host>`" in part 1. The ACP session stays stdio on `<host>`. Only the decision channel leaves the machine, and it carries the ask and the answer, never the slice payload.
+
+   Async needs a longer window than the default. `approvals.timeout` on `<hermes-profile>` is 300 s, and it is the same knob the CLI and gateway prompts use, and the bound on the human-wait and authorization-gate locks. Write the number down before the first async slice, and expect the turn to sit blocked for that long.
+
+   The calling skill is a resident process for the life of the slice, not a one-shot. It keeps the stdio session and its own event loop alive while it waits, and the decision listener lives in that same process.
+
+   Tailscale is a prerequisite. It is not installed on `<host>` or on the approver's devices yet, so installing it is its own slice before the first async slice.
+
+   Not picked yet: the window number; the channel for the ping that says an ask is waiting, since Tailscale has no push primitive, so the ping carries no command text and goes over a channel that already exists; and whether the profile used for slices keeps its `command_allowlist`. An empty allowlist means every dangerous rule asks, which is what "the user can approve or disapprove elevated commands" requires, at the cost of more asks.
 
 ## Needed before that part, not before the spike
 
@@ -26,7 +56,7 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 8. **Ledger.** Hermes may already have `<hermes-home>/kanban.db` and `<hermes-home>/projects.db`. Decide whether this week's slices stay in `docs/THIS-WEEK.md` or move into one of those databases. Do not create a third store in this pass.
 
-9. **Loop bound.** The contract says one hop per user turn. Confirm the calling skill and the called skill enforce that with a marker the other side can see, so a reply does not hop back by itself.
+9. **Loop bound.** Marker picked 2026-12-13: a `Slip-Hop: <n>/<max> from <caller>` line at the start of the slice. `launcher/slip_launch.py` stamps one on every slice it sends, and refuses to start anything when the slice already carries a marker at or above the limit, so a reply cannot hop back by itself. `--user-asked-hop` is the only way past it, and it raises the limit by one. Measured: a marked slice is refused with exit code 3 before the harness process starts. The called side still has to honour the marker, which is why all four skill contracts name it. This row stays open until those skills are implemented. The marker stops an accidental loop, not a deliberate one: an agent that rewrites the slice without the marker can still hop.
 
 10. **Localhost serve.** Port, bind address, and where the `grok agent serve` secret lives (not in git) are required only if stdio is not enough. Stdio is enough for the first spike. That process belongs to Grok Build. The bind address stays on localhost.
 

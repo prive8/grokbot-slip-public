@@ -21,6 +21,10 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 4. Show any tool approval to the user.
 5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise `hermes acp` with no provider and no API key. Include the model from the rule below. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn.
 
+## Hop marker
+
+One hop per user turn. The launcher stamps `Slip-Hop: <n>/<max> from <caller>` on the first line of every slice it sends, and refuses to start anything when a slice already carries a marker at or above the limit. Pass `--caller openclaw` so the marker names this side. Pass `--user-asked-hop` only when the user asked for another hop.
+
 ## Model, when the harness is Hermes
 
 Default is M3 when the slice names none. A slice may name M4 or another model `<hermes-profile>` serves, or an OpenRouter model once a provider entry exists.

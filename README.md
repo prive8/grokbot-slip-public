@@ -23,6 +23,7 @@ This repository is the layout and the contracts. The skills under `skills/` are 
 | `skills/grokbot/slip/` | Contract for Grok Bot. |
 | `skills/hermes/slip/` | Contract for Hermes. |
 | `skills/openclaw/slip/` | Contract for OpenClaw. |
+| `launcher/slip_launch.py` | Harness-agnostic ACP launcher that never answers a tool approval itself. |
 
 ## Prerequisites
 

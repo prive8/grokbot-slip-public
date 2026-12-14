@@ -36,6 +36,10 @@ List models from `<hermes-profile>`. Expose every model that profile can serve. 
 
 A paid or OpenRouter model needs a written spend cap in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
 
+## Hop marker
+
+One hop per user turn. The launcher stamps `Slip-Hop: <n>/<max> from <caller>` on the first line of every slice it sends, and refuses to start anything when a slice already carries a marker at or above the limit. Pass `--caller grokbot` so the marker names this side. Pass `--user-asked-hop` only when the user asked for another hop.
+
 ## Handoff shape
 
 ```

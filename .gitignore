@@ -5,3 +5,4 @@
 auth.json
 credentials/
 transcripts/
+__pycache__/

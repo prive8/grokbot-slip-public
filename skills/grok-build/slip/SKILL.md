@@ -18,7 +18,7 @@ Grok Build is the main Grok-side harness and a coder in its own right. Give it e
 2. Code on this harness. Use Grok Build's own subscription and tools.
 3. If a tool needs approval, show that ask to the user. Do not pass `--always-approve`.
 4. Check the slice's done line. Stop when it is met, or when you must ask.
-5. Do not start `hermes acp` or another hop. Grok Bot and OpenClaw own those launches.
+5. Do not start `hermes acp` or another hop. Grok Bot and OpenClaw own those launches. A slice that carries a `Slip-Hop:` marker has already used its hop, so say the hop was used instead of starting one.
 
 ## Do not
 

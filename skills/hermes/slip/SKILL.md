@@ -16,7 +16,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 
 ## Do this
 
-1. Read `docs/OPEN.md`. Refuse the hop when the Grok Build spike is still blocking, or when this turn already arrived from Grok Bot or Grok Build.
+1. Read `docs/OPEN.md`. Refuse the hop when the Grok Build spike is still blocking, or when this turn already arrived from Grok Bot or Grok Build. The arrival is the `Slip-Hop:` line the launcher stamps on the slice. Pass `--caller hermes` so the marker names this side.
 2. Write the slice with a goal, a done check, and the paths it may touch.
 3. Start `grok agent stdio` in the `grokbot-slip` checkout. Do not pass `--always-approve`, a model override, or an API key.
 4. Send the slice. If Grok Build asks to edit or run a command, show that ask to the user.
@@ -39,3 +39,4 @@ The contract takes a model as a per-slice choice. Expose every model `<hermes-pr
 - Bind `grok agent serve` until the localhost row in `docs/OPEN.md` is filled in.
 - Treat `<openclaw-agent>` as this skill. The OpenClaw contract is `skills/openclaw/slip/`.
 - Treat Grok Bot as the ACP server. Grok Bot plans and reviews.
+- Start a hop from a slice that already carries a `Slip-Hop:` marker at or above its limit.
