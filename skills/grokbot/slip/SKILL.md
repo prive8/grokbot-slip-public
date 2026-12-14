@@ -22,7 +22,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 2. Refuse the hop when a blocking row is still open, or when this turn already hopped once. Say which row, or that the hop was already used.
 3. Write the slice in the handoff shape below. Include only the files the slice may touch.
 4. Start one harness on `<host>` through approved per-command shell access. One command. Do step 5 or step 6.
-5. When the harness is Hermes, start `hermes acp` on stdio against `<hermes-profile>`. Do not set a provider or API key. The profile already has the subscription. Put the model in the handoff, using the model rule below.
+5. When the harness is Hermes, start `hermes acp` on stdio against `<hermes-profile>`. Do not set a provider or API key. The profile already has its own model. Put no model in the handoff; see the rule below. When the Hermes agent is not on `<host>`, reach it the way item 12 in `docs/OPEN.md` decides.
 6. When the harness is Grok Build, start `grok agent stdio` in the `grokbot-slip` checkout. Do not pass `--always-approve`, a model override, or an API key.
 7. Send the slice. Wait for the harness to finish or to ask for approval.
 8. If the harness asks to edit or run a command, show that ask to the user. Do not approve it yourself.
@@ -30,11 +30,11 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 
 ## Model, when the harness is Hermes
 
-Take the model as a per-slice choice. Default is M3 when the slice names none. A slice may name M4 or another model `<hermes-profile>` serves, or an OpenRouter model once a provider entry exists.
+Name no model. The Hermes agent may be in the cloud or in a home lab, and it may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever `<hermes-profile>` serves.
 
-List models from `<hermes-profile>`. Expose every model that profile can serve. Do not hardcode that list in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
+Do not hardcode a model or a provider in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
 
-A paid or OpenRouter model needs a written spend cap in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
+When `<hermes-profile>` is attached to a paid model, a written spend cap is required in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
 
 ## Hop marker
 
@@ -46,7 +46,6 @@ One hop per user turn. The launcher stamps `Slip-Hop: <n>/<max> from <caller>` o
 Goal: <one outcome>
 Done when: <a check a person can run>
 May touch: <paths>
-Model: <M3, or a model the Hermes profile serves. Omit when the harness is Grok Build>
 Do not: change Hermes config, move a Hermes install off <other-host>, edit <openclaw-home>, print secrets, hop again
 ```
 
@@ -56,4 +55,4 @@ Do not: change Hermes config, move a Hermes install off <other-host>, edit <open
 - Call MiniMax or OpenRouter with a key of your own.
 - Create a second Hermes profile.
 - Use Discord as the transport.
-- Spend on a paid or OpenRouter model unless `docs/OPEN.md` has a written spend cap. OpenRouter also needs its provider entry there.
+- Name a model or a provider in a handoff. The Hermes side decides, and a paid model there needs a written spend cap in `docs/OPEN.md`.

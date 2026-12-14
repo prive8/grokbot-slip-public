@@ -6,11 +6,11 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 ## Resolved
 
-1. **Model name.** Resolved 2026-12-13. M3 is the default. M4 is an option a slice can name. The model id comes from `<hermes-profile>`. Do not edit `<hermes-home>/config.yaml` to force the names to match.
+1. **Model name.** Resolved 2026-12-13, and restated the same day: the Hermes side names no model. A slice carries no model id and no provider, and the Hermes side answers with whatever `<hermes-profile>` serves, online or local. An earlier draft made M3 the default. That is withdrawn. Do not edit `<hermes-home>/config.yaml` to force names to match.
 
 ## Blocking
 
-2. **Hermes ACP on `<host>`.** Confirm `hermes acp` starts, opens a session, and answers one prompt with the profile's own provider. Record the exact command, the working directory, and whether the session can see the Hermes tools. Also record how long a permission request can stay open before the session or the turn is killed, because the async pick in item 4 depends on it. Keep that note out of git if it contains a home path or account data. This is the spike, not a design guess.
+2. **Hermes ACP on `<hermes-host>`.** Confirm `hermes acp` starts, opens a session, and answers one prompt with the profile's own provider. Record it twice where you can: once with the Hermes agent on `<host>`, and once reached from `<host>` the way item 12 decides. Record the exact command, the working directory, and whether the session can see the Hermes tools. Also record how long a permission request can stay open before the session or the turn is killed, because the async pick in item 4 depends on it. Keep that note out of git if it contains a home path or account data. This is the spike, not a design guess.
 
 3. **Grok Build ACP on `<host>`.** Confirm `grok agent stdio` starts a session and answers one prompt. Record the exact flags. Do not add `--always-approve` in that spike.
 
@@ -48,7 +48,7 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 ## Needed before that part, not before the spike
 
-5. **OpenRouter entry.** Before any OpenRouter call, `<hermes-profile>` needs a provider entry. Pin the provider name, the model id, and a spend cap. The cap is a number of requests or a dollar ceiling, written down before the call. The same written cap is required before any paid model.
+5. **OpenRouter entry.** This item only matters when `<hermes-profile>` is attached to a paid model. Before any OpenRouter call, `<hermes-profile>` needs a provider entry. Pin the provider name, the model id, and a spend cap. The cap is a number of requests or a dollar ceiling, written down before the call. The same written cap is required before any paid model.
 
 6. **OpenClaw harness id.** Read the installed `acpx` catalog and see whether `grok` or `hermes` is already a target. `grok` means the Grok Build harness (`grok agent stdio`). Grok Bot has no harness id. The OpenClaw skill either names that id or launches the process itself. Do not write both.
 
@@ -61,3 +61,7 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 10. **Localhost serve.** Port, bind address, and where the `grok agent serve` secret lives (not in git) are required only if stdio is not enough. Stdio is enough for the first spike. That process belongs to Grok Build. The bind address stays on localhost.
 
 11. **Git credential on `<host>`.** A push from `<host>` needs a credential that already lives on that machine. Do not copy a token into the repo to solve that.
+
+12. **Reaching a Hermes agent that is not on `<host>`.** Part 2 needs it. Candidate: carry the same stdio session over SSH, `ssh <hermes-host> hermes acp`, which needs no port and no shared secret. Measure whether the session behaves the same over an SSH pipe, including a permission request left open for a long time. A tailnet WebSocket is the later option, with node identity instead of a shared secret.
+
+13. **Grok Build to Grok Bot.** Part 1 is Grok Build working directly with the Grok Bots on the same account, and Grok Bot is not an ACP server. Measure what a Grok Build slice can start to reach a Grok Bot: a process on the same account, an existing harness id, or nothing yet. Do not write a launcher for it before that measurement.

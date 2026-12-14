@@ -19,7 +19,7 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 2. If it does not, start `grok agent stdio` in the `grokbot-slip` checkout with no `--always-approve`, no model override, and no API key.
 3. Send one slice: goal, done check, paths it may touch.
 4. Show any tool approval to the user.
-5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise `hermes acp` with no provider and no API key. Include the model from the rule below. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn.
+5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise `hermes acp` with no provider and no API key. Include the model from the rule below. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn. Do not include a model; see the rule below.
 
 ## Hop marker
 
@@ -27,11 +27,11 @@ One hop per user turn. The launcher stamps `Slip-Hop: <n>/<max> from <caller>` o
 
 ## Model, when the harness is Hermes
 
-Default is M3 when the slice names none. A slice may name M4 or another model `<hermes-profile>` serves, or an OpenRouter model once a provider entry exists.
+Name no model. The Hermes agent may be in the cloud or in a home lab, and it may be attached to an online subscription or to a local model. The slice carries no model id and no provider, and the Hermes side answers with whatever `<hermes-profile>` serves.
 
-List models from `<hermes-profile>`. Expose every model that profile can serve. Do not hardcode that list in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
+Do not hardcode a model or a provider in this skill. Do not edit `<hermes-home>/config.yaml` to force names to match.
 
-A paid or OpenRouter model needs a written spend cap in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
+When `<hermes-profile>` is attached to a paid model, a written spend cap is required in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
 
 ## Do not
 

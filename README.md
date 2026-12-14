@@ -1,14 +1,17 @@
 # grokbot-slip
 
-A slip so Grok Build, Grok Bot, Hermes, and OpenClaw can hand a slice of work to each other's harness over the [Agent Client Protocol](https://agentclientprotocol.com/).
+Two slips, both over the [Agent Client Protocol](https://agentclientprotocol.com/).
 
-The caller does not take the other side's key. It starts that side's own agent. That agent spends its own subscription, tools, and skills.
+1. **Grok Build with Grok Bot, on one account.** Grok Build on `<host>` works directly with the Grok Bots on the same account.
+2. **Grok Bot to a Hermes agent, wherever it runs.** A Grok Bot hands a slice to a Hermes agent that may be in the cloud or in a home lab. The slice names no model. The Hermes side answers with whatever its own profile serves, online or local.
 
-Grok Build (`grok agent stdio`, and later `grok agent serve`) is the Grok-side harness and a coder in its own right. Give it equal or greater weight than Grok Bot. Grok Bot is not an ACP server. It plans and reviews, and starts `hermes acp` or `grok agent stdio` on `<host>` through approved per-command shell access.
+In both, the caller does not take the other side's key. It starts that side's own agent. That agent spends its own subscription, tools, and skills.
+
+Grok Build (`grok agent stdio`, and later `grok agent serve`) is the Grok-side harness and a coder in its own right. Give it equal or greater weight than Grok Bot. Grok Bot is not an ACP server. It plans and reviews, and starts a harness through approved per-command shell access. How Grok Build reaches a Grok Bot is an open item in [docs/OPEN.md](docs/OPEN.md).
 
 ## Status
 
-This repository is the layout and the contracts. The skills under `skills/` are not installed. No keys, tokens, or OAuth files are included.
+This repository is the layout, the contracts, and one launcher. The skills under `skills/` are not installed. No keys, tokens, or OAuth files are included.
 
 ## Layout
 
@@ -27,12 +30,12 @@ This repository is the layout and the contracts. The skills under `skills/` are 
 
 ## Prerequisites
 
-- One machine, written `<host>` in these docs, where the harnesses you use are installed.
-- A Hermes profile, written `<hermes-profile>`, with its files under `<hermes-home>`.
+- A machine, written `<host>`, where the calling harness runs the slip.
 - Grok Build, for `grok agent stdio`. Grok Bot, if you use it, with approved per-command shell access on `<host>`.
+- A Hermes agent on `<hermes-host>`, which may be `<host>`, a home lab machine, or a cloud host. Its profile is written `<hermes-profile>`, with its files under `<hermes-home>`.
 - OpenClaw, if you use it. Its home is `<openclaw-home>`.
-- Each harness already has its own subscription. This repo does not hold those credentials.
-- The first check is stdio on `<host>`. Binding a port comes later. That secret stays out of git.
+- Each harness already has its own subscription or its own local model. This repo does not hold those credentials.
+- The first check is stdio. Reaching a Hermes agent that is not on `<host>` is an open item in [docs/OPEN.md](docs/OPEN.md). A secret, if one is ever needed, stays out of git.
 
 ## Trust
 
@@ -40,14 +43,15 @@ This repository is the layout and the contracts. The skills under `skills/` are 
 - The called harness keeps its own approvals. Do not turn on always-approve as a default.
 - Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo.
 - Do not send slip traffic through Discord.
-- Do not touch `<other-host>`. Do not move a Hermes install from there onto `<host>`. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
+- Do not touch `<other-host>`. `<hermes-host>` is the one remote machine the slip may start a harness on. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
 
 ## Names in these docs
 
 | Placeholder | Meaning |
 | --- | --- |
-| `<host>` | The machine where this slip runs. |
-| `<hermes-profile>` | The Hermes profile on `<host>`. |
+| `<host>` | The machine where the calling harness runs the slip. |
+| `<hermes-host>` | The machine where the Hermes agent runs. It may be `<host>`, a home lab machine, or a cloud host. |
+| `<hermes-profile>` | The Hermes profile on `<hermes-host>`. |
 | `<hermes-home>` | That profile's Hermes home directory. |
 | `<other-host>` | Any other machine. Leave it alone. |
 | `<openclaw-home>` | The OpenClaw home on `<host>`. |

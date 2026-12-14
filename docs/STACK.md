@@ -12,17 +12,18 @@ On `<host>`:
 
 | Direction | Process | Role |
 | --- | --- | --- |
-| Into Hermes | `hermes acp` | ACP server on stdio. Uses `<hermes-profile>`'s own provider. A slice may name a model that profile serves. Default is M3. |
+| Into Hermes | `hermes acp` | ACP server on stdio. Uses `<hermes-profile>`'s own provider. The slice names no model. |
+| Into Hermes, when it is not on `<host>` | `ssh <hermes-host> hermes acp` | The same stdio session carried over SSH. No port, no shared secret. See [OPEN.md](OPEN.md). |
 | Into Grok Build | `grok agent stdio` | ACP server on stdio. This process belongs to Grok Build. |
 | Into Grok Build, later | `grok agent serve --bind <bind>:<port> --secret <secret>` | Same protocol over a localhost WebSocket. `<bind>` stays on localhost. The secret never enters git. |
 | Into OpenClaw | `openclaw acp` | OpenClaw as an ACP server. |
 | Out of OpenClaw | `/acp spawn`, `sessions_spawn` with `runtime: "acp"` | OpenClaw as an ACP client of another harness. |
 
-Grok Bot is not an ACP server, so it has no row here. It starts `hermes acp` or `grok agent stdio` on `<host>` through its approved per-command shell access. That job is the Grok Bot skill.
+Grok Bot is not an ACP server, so it has no row here. It starts `grok agent stdio` on `<host>`, or a Hermes agent on `<hermes-host>`, through its approved per-command shell access. That job is the Grok Bot skill.
 
 `grok -p` is a one-shot fallback on Grok Build. It is not the harness path. It does not keep a session, tools, or approval state the way `grok agent` does.
 
-The first spike is stdio on `<host>` only. Binding a port, a shared secret, and any path off `<host>` wait until that spike has a transcript.
+The first spike is stdio. When the Hermes agent is on `<host>`, that is a local process. When it is not, the same stdio session is carried over SSH, which needs no port and no shared secret. Binding a port or a WebSocket waits until the stdio spike has a transcript.
 
 ## 2. Grok Build skill
 
@@ -44,7 +45,7 @@ Source: `skills/hermes/slip/`. Install target, later: `<hermes-home>/skills/slip
 
 Hermes uses it when a slice should run on the Grok Build harness.
 
-The same contract takes a model as a per-slice choice when a slice runs on this profile. The default is M3. A slice may name M4 or another model `<hermes-profile>` serves, or an OpenRouter model once a provider entry exists. Any paid or OpenRouter model needs a written spend cap before the call. The skill lists models from the profile. It does not hardcode them. Do not edit `<hermes-home>/config.yaml` to force names to match.
+The contract names no model. A slice that runs on this profile uses whatever `<hermes-profile>` serves, online or local, and the skill hardcodes neither a model id nor a provider. A paid model still needs a written spend cap before the call. Do not edit `<hermes-home>/config.yaml` to force names to match.
 
 ## 5. OpenClaw skill
 
@@ -52,7 +53,7 @@ Source: `skills/openclaw/slip/`. Install target is not chosen. See [OPEN.md](OPE
 
 OpenClaw uses it to call Grok Build. It may already reach Grok Build through its ACP client. If that harness id exists, this skill only names it. If it does not, the skill grows a small launcher. That choice is a later measurement, not a guess.
 
-A hop from OpenClaw into Hermes, when that hop is allowed, uses the Hermes model rule above.
+A hop from OpenClaw into Hermes, when that hop is allowed, follows the same rule: name no model.
 
 ## 6. Project ledger
 
@@ -64,12 +65,12 @@ A slice has an owner harness, a done check, and a list of files it may touch. Th
 
 | Spend | Where it runs | Rule |
 | --- | --- | --- |
-| MiniMax subscription | Hermes harness on `<host>` | Default coder for the large implementation slices. Default model is M3. A slice may name M4 or another model `<hermes-profile>` serves. |
-| OpenRouter, or another paid model | Hermes harness | A slice may name that model only after a written spend cap. OpenRouter also waits on a provider entry. The cap is a number of requests or a dollar ceiling, written down before the call. Tests. Not the default coder. |
+| Whatever `<hermes-profile>` serves, online or local | Hermes harness on `<hermes-host>` | The slice names no model. The Hermes side uses its own profile. A paid model there needs a written spend cap before the call. |
+| A paid model, such as OpenRouter | Hermes harness | Needs a written spend cap before the call. The cap is a number of requests or a dollar ceiling, written down before the call. OpenRouter also waits on a provider entry. Tests. Not the default coder. |
 | Grok subscription | Grok Build harness | A coder in its own right. Hermes and OpenClaw call this harness over ACP. Equal or greater weight than Grok Bot. |
 | None | Grok Bot | Plans and reviews. Starts `hermes acp` or `grok agent stdio` on `<host>` through its approved per-command shell access. Not an ACP server. |
 
-List Hermes models from `<hermes-profile>`. Do not hardcode them. Do not change `<hermes-home>/config.yaml` to force a match. The resolved pin is in [OPEN.md](OPEN.md).
+The Hermes side hardcodes neither a model nor a provider. Do not change `<hermes-home>/config.yaml` to force a match. The pin is in [OPEN.md](OPEN.md).
 
 ## 8. Trust
 
@@ -77,4 +78,4 @@ List Hermes models from `<hermes-profile>`. Do not hardcode them. Do not change 
 - The called harness keeps its own approvals. Do not turn on always-approve as a default.
 - Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo.
 - Do not send slip traffic through Discord.
-- Do not touch `<other-host>`. Do not move a Hermes install from there onto `<host>`. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
+- Do not touch `<other-host>`. `<hermes-host>` is the one remote machine the slip may start a harness on. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.

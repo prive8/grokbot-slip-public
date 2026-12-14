@@ -4,8 +4,7 @@ description: >
   Hand a slice to the Grok Build harness on this machine and use Grok
   Build's own subscription and tools. Use when the user says slip, asks
   Hermes to run work on Grok Build or grokbot, or a grokbot-slip slice
-  is assigned to Grok Build. A slice that runs on this profile names
-  its model.
+  is assigned to Grok Build. A slice names no model.
 ---
 
 # slip (Hermes side)
@@ -22,16 +21,14 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 4. Send the slice. If Grok Build asks to edit or run a command, show that ask to the user.
 5. Return the result. Do not start another hop.
 
-## Model for a slice on this profile
+## Model on this profile
 
-The contract takes a model as a per-slice choice. Expose every model `<hermes-profile>` can serve.
+The slice names no model, and this skill does not choose one. Run on whatever `<hermes-profile>` serves, online or local.
 
-1. List models from the profile. Do not hardcode them in this skill.
-2. Default is M3 when the slice names none.
-3. A slice may name M4 or another model the profile serves.
-4. A slice may name an OpenRouter model once a provider entry exists.
-5. A paid or OpenRouter model needs a written spend cap before the call. The cap is a number of requests or a dollar ceiling, written down in `docs/OPEN.md`.
-6. Do not edit `<hermes-home>/config.yaml` to force names to match. Do not set a provider or API key on the command.
+1. Do not hardcode a model id or a provider in this skill.
+2. Do not set a provider or an API key on the command.
+3. Do not edit `<hermes-home>/config.yaml` to force names to match.
+4. When this profile is attached to a paid model, a written spend cap is required in `docs/OPEN.md` before the call. The cap is a number of requests or a dollar ceiling.
 
 ## Do not
 
