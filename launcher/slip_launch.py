@@ -21,10 +21,20 @@ already carries a marker at or above the limit, so a reply cannot hop back by it
 Fail closed, in this order:
 
 - no decision channel, or the ask cannot be delivered: answer ``cancelled`` at once
+- a request whose ``Host`` is not a name this listener serves: refused
+- a request whose ``Origin`` is present and not one this listener serves: refused
 - a request with no identity, or an identity that is not the approver: refused
 - an answer that is not one of the offered option ids: refused, ask stays open
+- a second answer to an ask that is already being answered: refused
 - no answer inside the harness's own window: nothing is sent, so the harness
   times out and the user sees a timeout rather than a denial
+
+The ``Host`` rule stops a page that rebinds its own domain to loopback. A
+browser sends ``Origin`` on a post, so the ``Origin`` rule stops a cross-site
+post from another page reaching the decide endpoint. A request with no
+``Origin`` header is answered on its identity alone. ``--max-hops`` is clamped
+to at most 8 hops, and a slice that already carries a marker at the ceiling is
+refused even with ``--user-asked-hop``.
 
 Standard library only.
 """
@@ -58,6 +68,8 @@ LOOPBACK = ("127.0.0.1", "::1")
 # 8787 is the Grok Bot desktop app's loopback login callback. Do not bind there.
 DEFAULT_BIND = "127.0.0.1"
 DEFAULT_PORT = 9473
+# A ceiling on hops, so a caller cannot ask for an unbounded chain.
+MAX_HOPS_CEILING = 8
 
 # A hop marker travels inside the slice, so the called side can see it.
 HOP_MARKER = re.compile(r"^Slip-Hop:\s*(\d+)\s*/\s*(\d+)\s+from\s+(\S+)\s*$", re.MULTILINE)
@@ -74,6 +86,14 @@ def read_hop_marker(text: str) -> tuple[int, int, str] | None:
 
 def stamp_hop_marker(text: str, hops: int, limit: int, caller: str) -> str:
     return f"Slip-Hop: {hops}/{limit} from {caller}\n\n{text}"
+
+
+def hop_limit(max_hops: int) -> tuple[int, bool]:
+    """Clamp --max-hops into 1..MAX_HOPS_CEILING. Returns (limit, was_clamped)."""
+    limit = max(1, max_hops)
+    if limit > MAX_HOPS_CEILING:
+        return MAX_HOPS_CEILING, True
+    return limit, False
 
 
 def log(message: str) -> None:
@@ -263,6 +283,7 @@ class Ask:
         self.created = time.time()
         self.decided: str | None = None
         self.stale = False
+        self.claiming = False
 
     def title(self) -> str:
         return str(self.tool_call.get("title") or self.tool_call.get("toolCallId") or "tool call")
@@ -330,21 +351,31 @@ class ApprovalManager:
     def decide(self, ask_id: str, option_id: str) -> tuple[int, str]:
         with self._lock:
             ask = self._asks.get(ask_id)
-        if ask is None:
-            return 404, "no such ask"
-        if ask.stale:
-            return 409, "this ask is closed"
-        if ask.decided is not None:
-            return 409, "this ask was already answered"
-        if option_id not in ask.option_ids:
-            # Never forward an id the harness did not offer. The ask stays open.
-            return 400, "not one of the offered options"
+            if ask is None:
+                return 404, "no such ask"
+            if ask.stale:
+                return 409, "this ask is closed"
+            if ask.decided is not None:
+                return 409, "this ask was already answered"
+            if ask.claiming:
+                # Another answer is already on its way to the harness. The
+                # harness must receive one answer per request, so this one is
+                # refused instead of racing it.
+                return 409, "this ask is already being answered"
+            if option_id not in ask.option_ids:
+                # Never forward an id the harness did not offer. The ask stays open.
+                return 400, "not one of the offered options"
+            # Claim it inside the lock, so two posts cannot both answer.
+            ask.claiming = True
         try:
             self.acp.respond(ask.mid, {"outcome": {"outcome": "selected", "optionId": option_id}})
         except Exception as exc:
+            with self._lock:
+                ask.claiming = False  # the ask stays open
             return 502, f"could not reach the harness: {exc}"
         with self._lock:
             ask.decided = option_id
+            ask.claiming = False
         log(f"answered {ask.title()} with {option_id}")
         return 200, "recorded"
 
@@ -379,7 +410,24 @@ def decode_header_value(raw: str) -> str:
     return "".join(out).strip()
 
 
-def make_handler(manager: ApprovalManager, identity: Identity):
+def listener_policy(bind: str, port: int, extra_hosts=(), extra_origins=()) -> tuple[set[str], set[str]]:
+    """The Host and Origin values this listener answers to.
+
+    The listener serves its own bind address and the loopback names. Any other
+    name, including one a reverse proxy in front of it serves, has to be named
+    with ``--allowed-host`` or ``--allowed-origin``. An unnamed name is refused.
+    """
+    own = {f"{bind}:{port}", f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
+    hosts = set(own)
+    hosts.update(h.strip().lower() for h in extra_hosts if h and h.strip())
+    # Only the listener's own names derive an origin. A name added for a proxy
+    # does not, so a proxied page has to name its origin, scheme included.
+    origins = {f"http://{h}" for h in own}
+    origins.update(o.strip().lower().rstrip("/") for o in extra_origins if o and o.strip())
+    return hosts, origins
+
+
+def make_handler(manager: ApprovalManager, identity: Identity, allowed_hosts: set[str], allowed_origins: set[str]):
     class Handler(BaseHTTPRequestHandler):
         server_version = "slip-launcher"
 
@@ -394,6 +442,22 @@ def make_handler(manager: ApprovalManager, identity: Identity):
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(data)
+
+        def _host_ok(self) -> bool:
+            host = (self.headers.get("Host") or "").strip().lower()
+            if host in allowed_hosts:
+                return True
+            log(f"refused {self.path}: Host {host!r} is not a name this listener serves")
+            return False
+
+        def _origin_ok(self) -> bool:
+            origin = (self.headers.get("Origin") or "").strip().lower().rstrip("/")
+            if not origin:
+                return True  # no Origin header: identity alone decides
+            if origin in allowed_origins:
+                return True
+            log(f"refused {self.path}: Origin {origin!r} is not served here")
+            return False
 
         def _identity(self) -> str:
             raw = self.headers.get(IDENTITY_HEADER)
@@ -415,6 +479,9 @@ def make_handler(manager: ApprovalManager, identity: Identity):
 
         def do_GET(self) -> None:
             path = urllib.parse.urlparse(self.path).path
+            if not self._host_ok() or not self._origin_ok():
+                self._send(403, "<h1>Refused</h1><p>This listener does not serve that request.</p>")
+                return
             if path == "/healthz":
                 self._send(200, '{"ok": true}', "application/json")
                 return
@@ -441,6 +508,9 @@ def make_handler(manager: ApprovalManager, identity: Identity):
 
         def do_POST(self) -> None:
             path = urllib.parse.urlparse(self.path).path
+            if not self._host_ok() or not self._origin_ok():
+                self._send(403, "<h1>Refused</h1><p>This listener does not serve that request.</p>")
+                return
             if not self._authorized():
                 self._send(403, "<h1>Refused</h1><p>No approver identity on this request.</p>")
                 return
@@ -501,7 +571,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--transcript", help="append a JSONL record of every message to this path")
     parser.add_argument("--rehearsal-login", help="rehearsal only: treat loopback requests as this identity")
     parser.add_argument("--caller", required=True, help="the calling harness: grokbot, grok-build, hermes, openclaw")
-    parser.add_argument("--max-hops", type=int, default=1, help="hops allowed in one turn (default 1)")
+    parser.add_argument("--max-hops", type=int, default=1, help=f"hops allowed in one turn (default 1, ceiling {MAX_HOPS_CEILING})")
+    parser.add_argument("--allowed-host", action="append", default=[],
+                        help="an extra Host value to serve, for a reverse proxy in front of this listener")
+    parser.add_argument("--allowed-origin", action="append", default=[],
+                        help="an extra Origin value to serve, for a page a reverse proxy serves")
     parser.add_argument("--user-asked-hop", action="store_true", help="the user asked for another hop")
     parser.add_argument("command", nargs=argparse.REMAINDER, help="-- then the harness command, e.g. hermes acp")
     args = parser.parse_args(argv)
@@ -517,7 +591,9 @@ def main(argv: list[str]) -> int:
 
     marker = read_hop_marker(slice_text)
     hops_used = marker[0] if marker else 0
-    limit = max(1, args.max_hops)
+    limit, clamped = hop_limit(args.max_hops)
+    if clamped:
+        log(f"--max-hops {args.max_hops} is above the ceiling {MAX_HOPS_CEILING}; using {MAX_HOPS_CEILING}")
     if marker and hops_used >= limit and not args.user_asked_hop:
         log(f"hop refused: the slice already carries 'Slip-Hop: {marker[0]}/{marker[1]} from {marker[2]}', "
             f"and the limit is {limit}")
@@ -525,6 +601,11 @@ def main(argv: list[str]) -> int:
         return HOP_REFUSED
     if marker and args.user_asked_hop:
         limit = max(limit, hops_used + 1)
+        if limit > MAX_HOPS_CEILING:
+            log(f"hop refused: the slice already carries 'Slip-Hop: {marker[0]}/{marker[1]} from {marker[2]}', "
+                f"and {MAX_HOPS_CEILING} hops is the ceiling even when the user asked for another")
+            log("nothing was started.")
+            return HOP_REFUSED
         log(f"the user asked for another hop: limit raised to {limit}")
     slice_text = stamp_hop_marker(slice_text, hops_used + 1, limit, args.caller)
     log(f"hop {hops_used + 1}/{limit} from {args.caller}")
@@ -557,11 +638,13 @@ def main(argv: list[str]) -> int:
         port = server.server_address[1]
         base_url = f"http://{args.bind}:{port}"
         manager = ApprovalManager(acp, True, base_url)
-        server.RequestHandlerClass = make_handler(manager, identity)
+        hosts, origins = listener_policy(args.bind, port, args.allowed_host, args.allowed_origin)
+        server.RequestHandlerClass = make_handler(manager, identity, hosts, origins)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         if rehearsal:
             log(f"REHEARSAL: loopback requests are treated as {rehearsal!r}; do not run this on a real channel")
         log(f"decision listener: {base_url}/healthz ; an open ask is at {base_url}/ask/<id>")
+        log(f"serving Host: {', '.join(sorted(hosts))}")
         log("this listener stays on loopback. Tailscale is not started.")
     else:
         log(f"no {ALLOWLIST_ENV} and no --rehearsal-login: no decision channel, every ask will be denied at once")
