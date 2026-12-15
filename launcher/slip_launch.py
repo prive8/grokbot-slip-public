@@ -7,10 +7,12 @@ slice as a prompt, and never answers a tool approval itself. Every
 answer is the ``optionId`` the user chose, out of the options the harness
 offered.
 
-The decision page is published to a tailnet with ``tailscale serve <port>``. The
-approver is identified by the ``Tailscale-User-Login`` header that Serve stamps
-on the request, so there is no shared secret and no token in the request. A
-request without that header is refused.
+The decision listener binds to loopback. It does not start Tailscale, and
+Tailscale is not required for this process. The approver is identified by the
+``Tailscale-User-Login`` header when a later decision publishes the listener
+with Tailscale Serve. There is no shared secret and no token in the request.
+A request without an approver identity is refused. Do not pass ``--rehearsal-login``
+on a listener that is reachable beyond this machine.
 
 A slice may carry a hop marker, ``Slip-Hop: <n>/<max> from <caller>``, on a line of its own.
 The launcher stamps one on every slice it sends, and refuses to start at all when the slice
@@ -53,6 +55,9 @@ CLIENT_CAPABILITIES = {"fs": {"readTextFile": False, "writeTextFile": False}}
 IDENTITY_HEADER = "Tailscale-User-Login"
 ALLOWLIST_ENV = "SLIP_APPROVER_LOGIN"
 LOOPBACK = ("127.0.0.1", "::1")
+# 8787 is the Grok Bot desktop app's loopback login callback. Do not bind there.
+DEFAULT_BIND = "127.0.0.1"
+DEFAULT_PORT = 9473
 
 # A hop marker travels inside the slice, so the called side can see it.
 HOP_MARKER = re.compile(r"^Slip-Hop:\s*(\d+)\s*/\s*(\d+)\s+from\s+(\S+)\s*$", re.MULTILINE)
@@ -490,8 +495,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--cwd", default=".", help="working directory for the harness session")
     parser.add_argument("--slice", help="path to a file holding the slice text to send as the prompt")
     parser.add_argument("--prompt", help="slice text, instead of --slice")
-    parser.add_argument("--bind", default="127.0.0.1", help="decision listener bind address")
-    parser.add_argument("--port", type=int, default=8787, help="decision listener port")
+    parser.add_argument("--bind", default=DEFAULT_BIND, help="decision listener bind address")
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="decision listener port")
     parser.add_argument("--timeout", type=float, default=900.0, help="seconds to wait for each of our own requests")
     parser.add_argument("--transcript", help="append a JSONL record of every message to this path")
     parser.add_argument("--rehearsal-login", help="rehearsal only: treat loopback requests as this identity")
@@ -556,7 +561,8 @@ def main(argv: list[str]) -> int:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         if rehearsal:
             log(f"REHEARSAL: loopback requests are treated as {rehearsal!r}; do not run this on a real channel")
-        log(f"decision page: {base_url}/  (publish with: tailscale serve {port})")
+        log(f"decision listener: {base_url}/healthz ; an open ask is at {base_url}/ask/<id>")
+        log("this listener stays on loopback. Tailscale is not started.")
     else:
         log(f"no {ALLOWLIST_ENV} and no --rehearsal-login: no decision channel, every ask will be denied at once")
 

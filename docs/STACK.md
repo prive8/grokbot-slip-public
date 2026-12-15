@@ -12,7 +12,7 @@ On `<host>`:
 
 | Direction | Process | Role |
 | --- | --- | --- |
-| Into Hermes | `hermes acp` | ACP server on stdio, on `<host>`. Uses `<hermes-profile>`'s own provider. The slice names no model. No SSH. |
+| Into Hermes | `hermes acp` | ACP server on stdio, on `<host>`. Uses `<hermes-profile>`'s own provider. The slice names no model. Do not pass `--accept-hooks`. Do not wrap the command in SSH. |
 | Into Hermes, candidate only | `ssh <hermes-host> hermes acp` | Item 12 in [OPEN.md](OPEN.md). Later and optional. Not the proof of concept. The same stdio session carried over SSH, only if a later decision opens item 12. No port, no shared secret. |
 | Into Grok Build | `grok agent stdio` | ACP server on stdio. This process belongs to Grok Build. |
 | Into Grok Build, later | `grok agent serve --bind <bind>:<port> --secret <secret>` | Same protocol over a localhost WebSocket. `<bind>` stays on localhost. The secret never enters git. |
@@ -23,7 +23,11 @@ Grok Bot is not an ACP server, so it has no row here. It starts `grok agent stdi
 
 `grok -p` is a one-shot fallback on Grok Build. It is not the harness path. It does not keep a session, tools, or approval state the way `grok agent` does.
 
-The proof of concept is plain local `hermes acp` on `<host>`, with no SSH, and `grok agent stdio` on `<host>`. SSH to `<hermes-host>` is a candidate under item 12, later and optional. Binding a port or a WebSocket waits until the local stdio spike has a transcript.
+The proof of concept is plain local `hermes acp` on `<host>`, and `grok agent stdio` on `<host>`. Each of those answered one prompt that forbade tools. See items 2 and 3 in [OPEN.md](OPEN.md). A slice that uses tools is still waiting. SSH to `<hermes-host>` is a candidate under item 12, later and optional.
+
+`hermes acp` being a local process does not make the profile's tools local. Read `terminal.backend` before a tool-using slice. If it is not `local`, the tools run on that backend's target. Do not send the slice, and do not print the target.
+
+Discord is the Hermes profile's own messaging channel when the profile has one. It is not a row in this table. Grok Build and Grok Bot do not join that chat.
 
 ## 2. Grok Build skill
 
@@ -77,7 +81,8 @@ The Hermes side hardcodes neither a model nor a provider. Do not change `<hermes
 ## 8. Trust
 
 - One hop unless the user asks for another. Grok Bot to Hermes to Grok Build in the same turn is a loop, not a plan.
-- The called harness keeps its own approvals. Do not turn on always-approve as a default.
-- Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo.
-- Do not send slip traffic through Discord.
+- The called harness keeps its own approvals. Do not pass `--always-approve` to `grok agent`. Do not pass `--accept-hooks` to `hermes acp`.
+- Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo. Do not read the Grok Bot desktop auth store.
+- Discord is the Hermes profile's own messaging channel. Grok Build and Grok Bot do not need access to it. Do not send slip traffic through it.
+- Tailscale is on hold. The decision listener binds to loopback. Do not install Tailscale until a later decision says that is not enough.
 - The slip never starts or touches a Hermes agent on any other host unless a later decision opens item 12 in [OPEN.md](OPEN.md). Do not touch `<other-host>`. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.

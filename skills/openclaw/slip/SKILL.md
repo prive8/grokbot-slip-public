@@ -18,10 +18,10 @@ Names in angle brackets are placeholders. They are defined in the repo README.
 ## Do this
 
 1. If the `acpx` catalog already has a Grok Build harness id, use that id. Do not also start `grok agent stdio` yourself.
-2. If it does not, start `grok agent stdio` in the `grokbot-slip` checkout with no `--always-approve`, no model override, and no API key.
+2. If it does not, start `grok agent stdio` in this repository. Do not pass `--always-approve` to `grok agent`. Do not pass a model override or an API key.
 3. Send one slice: goal, done check, paths it may touch.
 4. Show any tool approval to the user.
-5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise plain local `hermes acp` with no SSH, no provider, and no API key. Do not include a model. The Hermes side answers with whatever `<hermes-profile>` serves. Skip that hop until the Hermes spike is real. Do not also call Grok Build in that turn. Do not start a Hermes agent on any other host unless a later decision opens item 12 in `docs/OPEN.md`.
+5. When the slice should run on Hermes, use an existing harness id if the catalog has one, otherwise plain local `hermes acp`. Do not pass `--accept-hooks`. Do not wrap the command in SSH. Do not set a provider or an API key. Do not include a model. The Hermes side answers with whatever `<hermes-profile>` serves. A no-tool prompt may use the measured command. Refuse a slice that uses tools while `terminal.backend` is not `local` or while item 2 still blocks tool use. Do not also call Grok Build in that turn. Do not start a Hermes agent on any other host unless a later decision opens item 12 in `docs/OPEN.md`.
 
 ## Hop marker
 
@@ -39,4 +39,7 @@ When `<hermes-profile>` is attached to a paid model, a written spend cap is requ
 
 - Edit `<openclaw-home>` for `<openclaw-agent>` as part of installing this skill.
 - Register a second launcher when a harness id already exists.
-- Pass `--always-approve`, a model override, or an API key to `grok agent stdio`.
+- Pass `--always-approve` to `grok agent`, or `--accept-hooks` to `hermes acp`.
+- Pass a model override or an API key.
+- Join the Hermes profile's Discord channel. OpenClaw does not need access to it.
+- Read the Grok Bot desktop auth store, or invent a send path to a Grok Bot. Item 13 found none.

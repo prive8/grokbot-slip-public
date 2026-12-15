@@ -9,15 +9,15 @@ description: >
 
 # slip (Hermes side)
 
-Not installed. Do not copy this directory into `<hermes-home>/skills/` until the Grok Build ACP spike in `docs/OPEN.md` has a real transcript.
+Not installed. The no-tool Grok Build spike in `docs/OPEN.md` has a result. Do not copy this directory into `<hermes-home>/skills/` until a tool-using spike has a transcript.
 
 Names in angle brackets are placeholders. They are defined in the repo README.
 
 ## Do this
 
-1. Read `docs/OPEN.md`. Refuse the hop when the Grok Build spike is still blocking, or when this turn already arrived from Grok Bot or Grok Build. The arrival is the `Slip-Hop:` line the launcher stamps on the slice. Pass `--caller hermes` so the marker names this side.
+1. Read `docs/OPEN.md`. Refuse a slice that uses tools while item 3 still blocks tool use. Refuse the hop when this turn already arrived from Grok Bot or Grok Build. The arrival is the `Slip-Hop:` line the launcher stamps on the slice. Pass `--caller hermes` so the marker names this side.
 2. Write the slice with a goal, a done check, and the paths it may touch.
-3. Start `grok agent stdio` in the `grokbot-slip` checkout. Do not pass `--always-approve`, a model override, or an API key.
+3. Start `grok agent stdio` in this repository. Do not pass `--always-approve` to `grok agent`. Do not pass a model override or an API key.
 4. Send the slice. If Grok Build asks to edit or run a command, show that ask to the user.
 5. Return the result. Do not start another hop.
 
@@ -37,3 +37,5 @@ The slice names no model, and this skill does not choose one. Run on whatever `<
 - Treat `<openclaw-agent>` as this skill. The OpenClaw contract is `skills/openclaw/slip/`.
 - Treat Grok Bot as the ACP server. Grok Bot plans and reviews.
 - Start a hop from a slice that already carries a `Slip-Hop:` marker at or above its limit.
+- Join a Discord chat, or send the slice through one. Discord is this profile's own messaging channel.
+- Read the Grok Bot desktop auth store, or invent a send path to a Grok Bot. Item 13 found none.

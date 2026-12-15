@@ -10,11 +10,17 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 ## Blocking
 
-2. **Hermes ACP on `<host>`.** Confirm plain local `hermes acp` starts, opens a session, and answers one prompt with `<hermes-profile>`'s own provider. No SSH. The profile is on the same machine as Grok Build and Grok Bot. Record the exact command, the working directory, and whether the session can see the Hermes tools. Also record how long a permission request can stay open before the session or the turn is killed, because the async proposal in item 4 depends on it. Keep that note out of git if it contains a home path or account data. This is the spike, not a design guess. A Hermes agent on any other host is item 12, later and optional.
+2. **Hermes ACP on `<host>`.** No-tool portion measured 2026-12-15. Plain `hermes acp`, with no `--accept-hooks` and no SSH in the command, answered one prompt that forbade tools. The launcher sent `initialize`, `session/new`, and `session/prompt`. Protocol version 1. Stop reason `end_turn`. The reply was the single word `pong`. No `session/request_permission` arrived. The turn took about 21 seconds. `hermes acp --check` had already printed its success line. The transcript stays out of git.
 
-3. **Grok Build ACP on `<host>`.** Confirm `grok agent stdio` starts a session and answers one prompt. Record the exact flags. Do not add `--always-approve` in that spike.
+   Still blocking for any slice that uses tools. This spike did not raise a permission request, so the open-ask window is unmeasured. The profile has no `approvals.timeout` set. The harness default for that setting is 300 seconds. That number was read from the harness, not from an ask left open. Do not treat 300 as a measured window.
 
-4. **Who may approve tool use.** Proposed 2026-12-13: the user, asynchronously, for every request. The calling skill never answers a permission request itself. Tailscale as the approval channel is not decided. This row stays open, and it stays blocking until the channel is decided and the window below is written down.
+   The same profile's `terminal.backend` is `ssh`. The ACP process was local, and no tool ran. A later slice that uses tools on that setting runs them on the SSH target. That is item 12 even though the command line is local `hermes acp`. Do not send that slice. Do not print the target. Do not edit `<hermes-home>/config.yaml` to change the backend unless the user asks. Do not create a second profile to get around it.
+
+3. **Grok Build ACP on `<host>`.** No-tool portion measured 2026-12-15. The command was `grok agent stdio` with no other flags. `--always-approve` belongs to `grok agent`, before the `stdio` subcommand. It was not passed. Protocol version 1. Stop reason `end_turn`. The reply was the single word `pong`. No `session/request_permission` arrived. The turn took about 4 seconds. The session also emits private notifications that are not part of the ACP prompt. Do not commit a transcript, and do not copy those notifications into git.
+
+   Still blocking for any slice that uses tools, until a permission request is held open and the window is written down from that run.
+
+4. **Who may approve tool use.** The user approves, for every request the harness actually raises. The calling skill never answers a permission request itself. Tailscale is on hold as of 2026-12-15: it is not installed, and it is not required to see whether the stdio spikes work. The proof of concept listener binds to loopback, for a person at the machine. Do not install Tailscale until a later decision says that is not enough. This row stays open for a remote approver, and it stays blocking for any slice that uses tools, because the open-ask window in items 2 and 3 is still unmeasured.
 
    The harness sends `session/request_permission` to the calling skill. The calling skill shows that ask to the user and waits. It passes on the harness's own options as they came, and returns the `option_id` the user chose. Never render or pick by `kind`: Hermes offers "Allow for session" with kind `allow_always`, because ACP has no session-scoped kind. The option set changes per request, so a protected write may offer only Allow once and Deny.
 
@@ -42,7 +48,7 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
    The calling skill is a resident process for the life of the slice, not a one-shot. It keeps the stdio session and its own event loop alive while it waits, and the decision listener lives in that same process.
 
-   Tailscale is proposed, not decided. It is not installed on `<host>` or on the approver's devices. Installing it waits until this row is decided.
+   Tailscale stays a proposal. It is not installed on `<host>` or on the approver's devices. Installing it waits until a later decision says the loopback listener is not enough. Do not start it from this repository's work.
 
    Still open: the window number; the channel for the ping that says an ask is waiting, since Tailscale has no push primitive, so the ping carries no command text and goes over a channel that already exists; and whether the profile used for slices keeps its `command_allowlist`. An empty allowlist means every dangerous rule asks, which is what "the user can approve or disapprove elevated commands" requires, at the cost of more asks.
 
@@ -66,4 +72,4 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
 12. **Reaching a Hermes agent that is not on `<host>`.** Later and optional. The proof of concept does not use it. Part 2 is local `<hermes-profile>` on `<host>`. Candidate: carry the same stdio session over SSH, `ssh <hermes-host> hermes acp`, which needs no port and no shared secret. Measure whether the session behaves the same over an SSH pipe, including a permission request left open for a long time, only after a later decision opens this item. A tailnet WebSocket is a later candidate, with node identity instead of a shared secret. Until then the slip never starts or touches a Hermes agent on any other host.
 
-13. **Grok Build to Grok Bot.** Part 1 is Grok Build working directly with the Grok Bots on the same account, and Grok Bot is not an ACP server. Measure what a Grok Build slice can start to reach a Grok Bot: a process on the same account, an existing harness id, or nothing yet. Do not write a launcher for it before that measurement.
+13. **Grok Build to Grok Bot.** Measured 2026-12-15: there is no supported send path from Grok Build to a Grok Bot. Grok Bot is not an ACP server. The desktop app has no send command this launcher can call, and its auth store is sealed by the app. Do not read that store. Do not impersonate a bot. Do not invent a private API client. Part 1 stays open until a supported channel exists. This row blocks part 1 only. It does not block the Hermes no-tool spike, which is item 2.

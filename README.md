@@ -13,7 +13,11 @@ Grok Build (`grok agent stdio`, and later `grok agent serve`) is the Grok-side h
 
 ## Status
 
-This repository is the layout, the contracts, and one experimental launcher. The launcher stays experimental until the blocking spikes for items 2 and 3 in [docs/OPEN.md](docs/OPEN.md) are done and it has had a security review. The skills under `skills/` are not installed. No keys, tokens, or OAuth files are included.
+This repository is the one to edit. An earlier private copy is not the design and is expected to be removed. Do not revive it.
+
+The layout, the contracts, and one experimental launcher are here. Items 2 and 3 in [docs/OPEN.md](docs/OPEN.md) each answered one prompt that forbade tools. A slice that uses tools is still blocked, and the launcher stays experimental until those tool checks and a security review are done. The skills under `skills/` are not installed. No keys, tokens, or OAuth files are included.
+
+Tailscale is not installed and is not part of this work. Discord, when a Hermes profile uses it, is that profile's own messaging channel. Grok Build and Grok Bot do not join that chat.
 
 ## Layout
 
@@ -28,7 +32,8 @@ This repository is the layout, the contracts, and one experimental launcher. The
 | `skills/grokbot/slip/` | Contract for Grok Bot. |
 | `skills/hermes/slip/` | Contract for Hermes. |
 | `skills/openclaw/slip/` | Contract for OpenClaw. |
-| `launcher/slip_launch.py` | Experimental ACP launcher. It never answers a tool approval itself. It waits on the spikes for items 2 and 3, then a security review. Known issues are in [docs/THIS-WEEK.md](docs/THIS-WEEK.md). |
+| `launcher/slip_launch.py` | Experimental ACP launcher. It never answers a tool approval itself. Known issues are in [docs/THIS-WEEK.md](docs/THIS-WEEK.md). |
+| `launcher/test_slip_launch.py` | Fail-closed tests. They do not start a live harness. |
 
 ## Prerequisites
 
@@ -42,9 +47,11 @@ This repository is the layout, the contracts, and one experimental launcher. The
 ## Trust
 
 - One hop unless the user asks for another. Grok Bot to Hermes to Grok Build in the same turn is a loop, not a plan.
-- The called harness keeps its own approvals. Do not turn on always-approve as a default.
-- Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo.
-- Do not send slip traffic through Discord.
+- The called harness keeps its own approvals. Do not pass `--always-approve` to `grok agent`. That flag sits before the `stdio` subcommand. Do not pass `--accept-hooks` to `hermes acp`. It auto-approves unseen shell hooks.
+- Do not print tokens, `.env` values, or OAuth files. Do not copy them into this repo. Do not read the Grok Bot desktop auth store, and do not invent a send path to a Grok Bot. That measurement is item 13 in [docs/OPEN.md](docs/OPEN.md).
+- Discord is the Hermes profile's own messaging channel. Grok Build and Grok Bot do not need access to it. Do not send slip traffic through it.
+- Tailscale is on hold. Do not install it until a later decision says the loopback listener is not enough.
+- Before a slice that uses tools, read the profile's terminal backend. If it is not local, do not send the slice. The ACP command can be local while the profile's own tools run somewhere else. Do not print that target. Do not edit `<hermes-home>/config.yaml` to change the backend unless the user asks.
 - The slip never starts or touches a Hermes agent on any other host unless a later decision opens item 12 in [docs/OPEN.md](docs/OPEN.md). Do not touch `<other-host>`. Do not move a Hermes install between machines. Do not edit `<openclaw-home>` for `<openclaw-agent>` until a later task says so.
 
 ## Names in these docs
