@@ -28,11 +28,19 @@ Changed with the no-tool spikes:
 - The default port is 9473. Port 8787 is the Grok Bot desktop app's loopback login callback.
 - The startup log names `/healthz` and `/ask/<id>`. It does not tell anyone to run `tailscale serve`.
 
+Changed 2026-12-15, after a review of the three issues that were listed here:
+
+- Every request now checks its `Host`, and `POST /decide/<id>` now checks its `Origin`. A request is served only when the `Host` is a name this listener serves, and, when an `Origin` is present, only when that origin is served here. The listener serves its own bind address and the loopback names. A reverse proxy in front of it needs `--allowed-host` and `--allowed-origin` for the name that proxy serves.
+- `--rehearsal-login` still treats a loopback request with no identity header as that login. The `Host` and `Origin` checks are what stop a page in a browser on this machine from reaching it. Do not publish that listener. Tailscale is on hold, and Serve would connect to the local bind address.
+- `--max-hops` is clamped to 8. Values below 1 are raised to 1. A slice that already carries a marker at the ceiling is refused even with `--user-asked-hop`.
+- An ask is answered once. A second answer that arrives while the first is on its way to the harness is refused with 409, so the harness receives one answer per request.
+
 Still open:
 
-- The approve POST has no cross-site origin check. `POST /decide/<id>` checks who is asking and that the option id was offered. It does not check the request's `Origin`.
-- `--rehearsal-login` trusts local requests with no identity. A loopback client with no `Tailscale-User-Login` header is treated as that login. Do not publish that listener. Tailscale is on hold, and Serve would connect to the local bind address.
-- `--max-hops` is not capped. Values below 1 are raised to 1. There is no ceiling.
+- No second reader has reviewed `launcher/slip_launch.py`. The review above was the author's own.
+- The `--allowed-host` and `--allowed-origin` path for a published listener is written and tested against a fake client, not against a real proxy. Tailscale is on hold, so there is nothing to test it against yet.
+- A request with no `Origin` header is answered on its identity alone. That is right for a client that is not a browser. It was not tested against a browser that omits `Origin`.
+- The ceiling of 8 hops was picked by the author. Nobody has decided that number.
 
 ## Next, after the blocking pins
 
@@ -46,7 +54,7 @@ These are the large slices. A no-tool prompt may use the measured commands in [O
 | Hermes skill | Implement the launcher into `grok agent stdio`. The contract names no model. | No further paid call until a cap is written down. |
 | Part 1 | Item 13 is measured: no supported send path. Do not write a sender. Do not read the desktop auth store. | None. |
 | Part 2 | Local `hermes acp` answered a no-tool prompt. A tool-using slice waits while `terminal.backend` is `ssh`, and while the permission window is unmeasured. | No further paid call until a cap is written down. |
-| Launcher | Review the remaining known issues above, then harden `launcher/slip_launch.py`. It stays experimental until that review is done. | Review first. |
+| Launcher | The known issues above are fixed and tested. It stays experimental until a second reader reviews the file and a tool-using spike has a measured window. | Review first. |
 | OpenClaw skill | Measure whether `acpx` already has a Grok Build harness id. Install or write the smaller of the two. | Hermes subscription codes the result of that measurement, or Grok Build when the slice names that harness. Grok Bot reviews it. |
 | Ledger | Read the Hermes kanban and projects databases enough to choose: use them, or keep slices in this repo. | Read-only first. No schema change. |
 
