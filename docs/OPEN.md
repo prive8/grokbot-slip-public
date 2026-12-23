@@ -16,9 +16,19 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
    The same profile's `terminal.backend` is `ssh`. The ACP process was local, and no tool ran. A later slice that uses tools on that setting runs them on the SSH target. That is item 12 even though the command line is local `hermes acp`. Do not send that slice. Do not print the target. Do not edit `<hermes-home>/config.yaml` to change the backend unless the user asks. Do not create a second profile to get around it.
 
+   The live Hermes permission-window spike is deferred while `terminal.backend` is `ssh`. That spike would spend another paid call, can run a command over SSH, and opens another desktop chat. It does not unblock anything while the backend stays `ssh`. Until the backend is local, Hermes is a no-tool reviewer only.
+
+   Any future `hermes acp` spike uses a kept directory, never `/tmp`. The Hermes desktop chat bound to `--cwd` is expected. Do not delete that directory out from under the chat. Leave that chat, or delete it in the Hermes app.
+
+   No further paid call, and no tool-using slice, until a spend cap is written into this file.
+
 3. **Grok Build ACP on `<host>`.** No-tool portion measured 2026-12-15. The command was `grok agent stdio` with no other flags. `--always-approve` belongs to `grok agent`, before the `stdio` subcommand. It was not passed. Protocol version 1. Stop reason `end_turn`. The reply was the single word `pong`. No `session/request_permission` arrived. The turn took about 4 seconds. The session also emits private notifications that are not part of the ACP prompt. Do not commit a transcript, and do not copy those notifications into git.
 
-   Still blocking for any slice that uses tools, until a permission request is held open and the window is written down from that run.
+   Still blocking for any slice that uses tools, until a permission request is held open and the window is written down from that run. This row stays open pending that `grok agent stdio` permission-window measurement on `<host>`.
+
+   When that run happens, set `--timeout` above any expected window. The launcher default is 900 seconds. That timeout also bounds the wait for the human's answer, and when it expires the launcher kills the harness. A run left at the default can measure the launcher timeout rather than the harness window.
+
+   No further paid call, and no tool-using slice, until a spend cap is written into this file. Grok Build does not get a tool-using slice until that cap is written down and this window is measured.
 
 4. **Who may approve tool use.** The user approves, for every request the harness actually raises. The calling skill never answers a permission request itself. Tailscale is on hold as of 2026-12-15: it is not installed, and it is not required to see whether the stdio spikes work. The proof of concept listener binds to loopback, for a person at the machine. Do not install Tailscale until a later decision says that is not enough. This row stays open for a remote approver, and it stays blocking for any slice that uses tools, because the open-ask window in items 2 and 3 is still unmeasured.
 
@@ -52,11 +62,11 @@ Names in angle brackets are placeholders. They are defined in [README.md](../REA
 
    Still open: the window number; the channel for the ping that says an ask is waiting, since Tailscale has no push primitive, so the ping carries no command text and goes over a channel that already exists; and whether the profile used for slices keeps its `command_allowlist`. An empty allowlist means every dangerous rule asks, which is what "the user can approve or disapprove elevated commands" requires, at the cost of more asks.
 
-   The experimental launcher has known issues, listed in [THIS-WEEK.md](THIS-WEEK.md). This row stays open until the channel is decided and those issues have had a security review.
+   The experimental launcher has known issues, listed in [THIS-WEEK.md](THIS-WEEK.md). A second reader reviewed `launcher/slip_launch.py` at `be17f05` / `cdde4da` on 2026-12-23. For the documented loopback setup there are no High issues. The 18 unit tests passed. Three gaps stay noted: rehearsal trust, a missing `Origin`, and uncapped `Content-Length`. Two Medium findings stay open: `--timeout` can cut off the human wait and kill the harness, and `SLIP_APPROVER_LOGIN` without `--rehearsal-login` returns 403 to loopback browser requests. This row stays open until the channel is decided and the window in items 2 and 3 is measured.
 
 ## Needed before that part, not before the spike
 
-5. **OpenRouter entry.** This item only matters when `<hermes-profile>` is attached to a paid model. Before any OpenRouter call, `<hermes-profile>` needs a provider entry. Pin the provider name, the model id, and a spend cap. The cap is a number of requests or a dollar ceiling, written down before the call. The same written cap is required before any paid model.
+5. **OpenRouter entry.** This item only matters when `<hermes-profile>` is attached to a paid model. Before any OpenRouter call, `<hermes-profile>` needs a provider entry. Pin the provider name, the model id, and a spend cap. The cap is a number of requests or a dollar ceiling, written down before the call. The same written cap is required before any paid model. No spend cap is written in this file yet. No further paid call, and no tool-using slice, until that cap is written here. The two no-tool spikes were the approved prompts.
 
 6. **OpenClaw harness id.** Read the installed `acpx` catalog and see whether `grok` or `hermes` is already a target. `grok` means the Grok Build harness (`grok agent stdio`). Grok Bot has no harness id. The OpenClaw skill either names that id or launches the process itself. Do not write both.
 
