@@ -27,4 +27,17 @@ Grok Build is the main Grok-side harness and a coder in its own right. Give it e
 - Read another agent's auth files, or copy a key into the command.
 - Treat Grok Bot as this harness. Grok Bot plans and reviews. It is not an ACP server.
 - Use `grok -p` as the harness path.
+- Pass `--accept-hooks` to `hermes acp`. This skill does not start that hop, and it does not auto-approve hooks.
 - Join the Hermes profile's messaging channel. Discord stays on that profile. This skill does not post there.
+
+## Implementation
+
+The guards live in `slip.py`. They read the slice, keep work inside `May touch`, refuse a second hop when the slice carries `Slip-Hop:`, and refuse `--always-approve`, `--accept-hooks`, `grok -p`, `grok agent serve`, a hop to `hermes acp`, Discord, and a read of another agent's auth files. They name no model. They do not start a live harness, and they do not answer a tool approval.
+
+Run the tests from the repository root:
+
+```
+python3 -m unittest discover -s skills/grok-build/slip -p 'test_*.py'
+```
+
+Not installed. Do not copy this directory into the live Grok Build skills folder until a tool-using spike has a transcript.
